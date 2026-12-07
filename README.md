@@ -84,4 +84,3 @@ Browser membuka file di `frontend/`. Tiap aksi (login, kirim pesan, dll) dikirim
 
 - Arah desain (spasi, warna, tipografi, ikon, gerak) mengikuti skill **unslop** oleh Damir Sokolovsky ([@heydamir](https://github.com/heydamir/unslop)), lisensi CC BY 4.0. Gaya penulisan kode mengikuti skill **ponytail**.
 - Font DM Sans dan Press Start 2P dari Google Fonts.
-- Bantuan AI: kerangka awal kode dibuat dengan bantuan Claude (Anthropic). Tim wajib mempelajari, menguji, dan bisa menjelaskan kode ini. Sesuaikan kalimat ini dengan kenyataan sebelum dikumpulkan.
