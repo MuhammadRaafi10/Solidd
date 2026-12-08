@@ -1,5 +1,4 @@
 <?php
-// Salin file ini jadi config.php. Default-nya cocok untuk XAMPP/Laragon.
 return [
     'db_dsn'  => 'mysql:host=localhost;dbname=solid_upnvj;charset=utf8mb4',
     'db_user' => 'root',
