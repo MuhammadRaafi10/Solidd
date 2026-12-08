@@ -171,3 +171,211 @@
     gap: 6px;
   }
 }
+/* Map kampus: header, panggung 3D, kolom pesan, dan emote. */
+
+.map-page {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px clamp(14px, 2vw, 24px) 16px;
+}
+
+.map-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+}
+
+.map-head h1 {
+  font-size: clamp(30px, 4vw, 44px);
+}
+
+.map-head p {
+  margin: 4px 0 0;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.map-head .map-hint {
+  margin: 0;
+  text-align: right;
+}
+
+.map-stage {
+  position: relative;
+  flex: 1;
+  min-height: 260px;
+  border: var(--bd);
+  border-radius: 18px;
+  box-shadow: 0 4px 0 var(--ink);
+  background: #cfe0ec;
+  overflow: hidden;
+}
+
+.room-cv {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.map-stage .room-cv {
+  position: absolute;
+  inset: 0;
+}
+
+.act-btn {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translate(-50%, -3px);
+  z-index: 2;
+}
+
+.act-btn:active {
+  transform: translate(-50%, 0);
+}
+
+.act-btn[hidden] {
+  display: none;
+}
+
+.map-log {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  max-width: min(320px, 70%);
+  display: grid;
+  gap: 4px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.map-log p {
+  margin: 0;
+  padding: 4px 10px;
+  border: 1.5px solid var(--ink);
+  border-radius: 10px;
+  background: rgba(247, 247, 243, .92);
+  font-size: 13px;
+}
+
+.map-comp {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.map-comp .in {
+  flex: 1;
+  min-width: 0;
+}
+
+.map-comp .btn {
+  flex: none;
+  min-height: 44px;
+  padding: 10px 26px;
+}
+
+.emotes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.map-emotes {
+  justify-content: center;
+}
+
+.emotes .chip {
+  padding: 6px 16px;
+  font-size: 13px;
+  background: var(--cream);
+  cursor: pointer;
+}
+
+.emotes .chip:hover {
+  background: var(--paper);
+}
+
+/* Ruang 3D grup: overlay layar penuh dari dalam chat. */
+
+.room {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  gap: 10px;
+  padding: 14px clamp(12px, 2vw, 24px) calc(14px + env(safe-area-inset-bottom));
+  background: var(--bg);
+}
+
+.room-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.room-head .t {
+  min-width: 0;
+}
+
+.room-head h2 {
+  font-size: clamp(22px, 3vw, 30px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room-head p {
+  margin: 2px 0 0;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.room > .room-cv {
+  min-height: 0;
+  border: var(--bd);
+  border-radius: 18px;
+  box-shadow: 0 4px 0 var(--ink);
+  background: #cfe0ec;
+}
+
+.room-tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.theme-sel {
+  padding: 6px 10px;
+  border: var(--bd);
+  border-radius: 10px;
+  background: var(--paper);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.room-hint {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  text-align: center;
+}
+
+@media (max-width: 899px) {
+  .map-page {
+    padding-top: 16px;
+  }
+  .map-head .map-hint {
+    text-align: left;
+    font-size: 13px;
+  }
+}
