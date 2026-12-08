@@ -3,7 +3,7 @@ import { API } from './api/api.js';
 import { renderAuth } from './auth/auth.js';
 import { renderChatTab } from './chat/chat.js';
 import { loadFriends, renderFriendsTab, renderMyFriendsTab } from './friends/friends.js';
-import { leaveWorld, renderMapTab } from './meetup/meetup.js';
+import { leaveWorld, renderMapTab } from './meet/meetup.js';
 import { loadOverview, renderNotifTab, startPolling } from './notification/notification.js';
 import { openAvatarEditor, renderProfileTab } from './profile/profile.js';
 import { toast } from './ui/toast.js';

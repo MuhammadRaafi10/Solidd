@@ -1,6 +1,6 @@
 import { login, loginFormHtml } from './login.js';
 import { register, registerFormHtml } from './register.js';
-import { leaveWorld } from '../meetup/meetup.js';
+import { leaveWorld } from '../meet/meetup.js';
 import { stopPolling } from '../notification/notification.js';
 import { setBusy } from '../ui/loading.js';
 import { $, $$, avHtml, root } from '../utils/helpers.js';
