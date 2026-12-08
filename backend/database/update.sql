@@ -1,7 +1,4 @@
--- Untuk database yang sudah dibuat dari schema.sql versi lama (sebelum revisi tim FE bulan Desember).
--- Database baru tidak perlu file ini, cukup impor schema.sql.
--- Dipakai di MariaDB (XAMPP). Aman dijalankan ulang.
-
+// buat yang databasenya jalan dari sebelum update fitur badge dll
 ALTER TABLE users
   ADD COLUMN IF NOT EXISTS ukm VARCHAR(255) NOT NULL DEFAULT '',
   ADD COLUMN IF NOT EXISTS ksm VARCHAR(255) NOT NULL DEFAULT '',
