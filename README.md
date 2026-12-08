@@ -24,7 +24,7 @@ Stack: HTML5, CSS, JavaScript biasa (tanpa framework), PHP 8 (PDO), MySQL atau M
 │   └── database/
 │       ├── schema.sql              # skema lengkap (database baru)
 │       ├── seed.sql                # data contoh, MENGOSONGKAN semua tabel dulu
-│       ├── migrasi-desember.sql    # untuk database dari skema lama
+│       ├── update.sql    # untuk database dari lama
 │       └── .htaccess               # menolak akses langsung
 └── frontend/
     ├── index.html                  # aplikasi (memuat src/js/app.js)
