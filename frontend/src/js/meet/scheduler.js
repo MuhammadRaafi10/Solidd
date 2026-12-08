@@ -1,5 +1,6 @@
 import { call } from '../api/api.js';
-import { confirmBox, modal } from '../ui/modal.js';
+import { confirmBox } from '../ui/dialog.js';
+import { modal } from '../ui/modal.js';
 import { toast } from '../ui/toast.js';
 
 import { ICON } from '../utils/constants.js';
