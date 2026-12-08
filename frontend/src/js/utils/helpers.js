@@ -1,13 +1,10 @@
-import { Avatar } from '../profile/avatar.js';
+import { Avatar as A } from '../profile/avatar.js';
 import { INTEREST_MAX, fac, interestLabel } from './constants.js';
 import { S } from './storage.js';
 
 export const root = document.getElementById('app');
-
 export const $ = (sel, el) => (el || document).querySelector(sel);
-
 export const $$ = (sel, el) => Array.from((el || document).querySelectorAll(sel));
-
 export const esc = (s) =>
   String(s == null ? '' : s).replace(
     /[&<>"']/g,
@@ -20,7 +17,6 @@ export const esc = (s) =>
         "'": '&#39;',
       })[c],
   );
-
 export const node = (html) => {
   const t = document.createElement('template');
   t.innerHTML = html.trim();
@@ -28,9 +24,8 @@ export const node = (html) => {
 };
 
 export function avHtml(cfg, cls, body) {
-  return `<div class="av ${cls || ''}">${Avatar.svg(cfg, { head: !body })}</div>`;
+  return `<div class="av ${cls || ''}">${A.svg(cfg, { head: !body })}</div>`;
 }
-
 // Minat yang sama dengan akunku diberi tanda supaya kelihatan.
 export function interestChips(list, max) {
   const mine = (S.me && S.me.interests) || [];
@@ -47,18 +42,4 @@ export function facChip(code) {
   const f = fac(code);
   return `<span class="chip" title="${esc(f.name)}"><span class="dot" style="background:${f.color}"></span>${esc(f.code)}</span>`;
 }
-
 export const nick = (u) => (u && (u.nickname || u.name)) || 'Pengguna';
-
-// validasi sisi klien: lempar error + tandai field. Server tetap memvalidasi ulang.
-export function need(ok, msg, el) {
-  if (ok) return;
-  if (el) {
-    el.setAttribute('aria-invalid', 'true');
-    el.addEventListener('input', () => el.removeAttribute('aria-invalid'), {
-      once: true,
-    });
-    el.focus();
-  }
-  throw new Error(msg);
-}

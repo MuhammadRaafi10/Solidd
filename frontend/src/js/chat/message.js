@@ -1,513 +1,195 @@
 import { call } from '../api/api.js';
+import { PLACES } from '../meet/places.js';
+import { loadOverview } from '../notification/notification.js';
 import { toast } from '../ui/toast.js';
 import { ICON, interestLabel } from '../utils/constants.js';
-import { $, avHtml, esc, nick } from '../utils/helpers.js';
 import { dayKey, dayLabel, fmt, iso, parseWIB, timeOf } from '../utils/formatter.js';
+import { $, avHtml, esc, nick } from '../utils/helpers.js';
 import { S } from '../utils/storage.js';
 
-export function msgState(conversationId) {
-  const id = Number(conversationId);
+export const msgState = (id) =>
+  S.msgs[id] || (S.msgs[id] = { list: [], lastId: 0, hasMore: false, loaded: false });
 
-  if (!Number.isSafeInteger(id) || id <= 0) {
-    throw new Error('ID percakapan tidak valid.');
-  }
-
-  if (!S.msgs || typeof S.msgs !== 'object') {
-    S.msgs = {};
-  }
-
-  return (
-    S.msgs[id] ||
-    (S.msgs[id] = {
-      list: [],
-      lastId: 0,
-      hasMore: false,
-      loaded: false,
-    })
-  );
-}
-
-function mergeMessageData(result) {
-  if (result.users && typeof result.users === 'object') {
-    Object.assign(S.users, result.users);
-  }
-
-  let plansChanged = false;
-
-  (Array.isArray(result.plans) ? result.plans : []).forEach((plan) => {
-    const previous = S.plans[plan.id];
-
-    if (JSON.stringify(previous) !== JSON.stringify(plan)) {
-      plansChanged = true;
-    }
-
-    S.plans[plan.id] = plan;
-  });
-
-  return plansChanged;
-}
-
-export async function loadMsgs(conversationId, older = false) {
-  const id = Number(conversationId);
-  const state = msgState(id);
+export async function loadMsgs(id, older) {
+  const ms = msgState(id);
   const payload = { conv_id: id };
-
+  if (older) payload.before_id = ms.list.length ? ms.list[0].id : 0;
+  else payload.after_id = ms.lastId;
+  const r = await call('msg_list', payload);
+  Object.assign(S.users, r.users || {});
+  let plansChanged = false;
+  (r.plans || []).forEach((p) => {
+    const was = JSON.stringify(S.plans[p.id]);
+    S.plans[p.id] = p;
+    if (was !== JSON.stringify(p)) plansChanged = true;
+  });
+  let added = 0;
   if (older) {
-    payload.before_id = state.list.length
-      ? state.list[0].id
-      : 0;
-  } else if (state.lastId > 0) {
-    payload.after_id = state.lastId;
-  }
-
-  const result = await call('msg_list', payload);
-  const plansChanged = mergeMessageData(result);
-
-  const received = Array.isArray(result.messages)
-    ? result.messages
-    : [];
-
-  if (older) {
-    const existing = new Set(
-      state.list.map((message) => Number(message.id)),
-    );
-
-    const previousMessages = received.filter(
-      (message) => !existing.has(Number(message.id)),
-    );
-
-    state.list = previousMessages.concat(state.list);
-    state.hasMore = Boolean(result.has_more);
+    ms.list = r.messages.concat(ms.list);
+    ms.hasMore = r.has_more;
+    added = r.messages.length;
   } else {
-    const existing = new Set(
-      state.list.map((message) => Number(message.id)),
-    );
-
-    received.forEach((message) => {
-      if (!existing.has(Number(message.id))) {
-        state.list.push(message);
-        existing.add(Number(message.id));
+    const seen = new Set(ms.list.map((m) => m.id));
+    r.messages.forEach((m) => {
+      if (!seen.has(m.id)) {
+        ms.list.push(m);
+        added++;
       }
     });
-
-    if (!state.loaded) {
-      state.hasMore = Boolean(result.has_more);
+    if (!ms.loaded) {
+      ms.hasMore = r.has_more;
+      ms.loaded = true;
     }
-
-    state.loaded = true;
   }
-
-  state.lastId = state.list.length
-    ? Number(state.list[state.list.length - 1].id)
-    : 0;
-
-  return {
-    count: received.length,
-    plansChanged,
-  };
+  ms.lastId = ms.list.length ? ms.list[ms.list.length - 1].id : 0;
+  return { added, plansChanged };
 }
 
-function planCard(message) {
-  const plan = S.plans[message.plan_id];
-
-  if (!plan) {
-    return '<li class="sys">Rencana ini sudah tidak tersedia.</li>';
-  }
-
-  const mapUrl =
-    'https://www.google.com/maps/search/?api=1&query=' +
-    encodeURIComponent(plan.place_name || '');
-
-  const goingNames = Array.isArray(plan.going_names)
-    ? plan.going_names
-    : [];
-
-  const date = parseWIB(plan.starts_at);
-
-  const dateText = fmt(date, {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  });
-
-  const mineGoing = plan.mine === 'going';
-  const mineNo = plan.mine === 'no';
-
-  return `<li class="plan-wrap">
-    <article class="plan">
-      <header class="plan-header"><span>Rencana ketemu</span><span>${esc(dayLabel(plan.starts_at))}</span></header>
-      <div class="plan-body">
-        <h3>${esc(plan.title || 'Rencana')}</h3>
-        <p class="plan-line">${ICON.clock}<time datetime="${esc(iso(plan.starts_at))}">${esc(dateText)}, ${esc(timeOf(plan.starts_at))} WIB</time></p>
-        <p class="plan-line">${ICON.pin}<span>${esc(plan.place_name || '')} · <a href="${esc(mapUrl)}" target="_blank" rel="noopener noreferrer">peta</a></span></p>
-        ${plan.note ? `<p class="muted">${esc(plan.note)}</p>` : ''}
-      </div>
-      <footer class="plan-actions">
-        <button type="button" class="btn sm rsvp ${mineGoing ? 'on' : 'paper'}" data-act="rsvp" data-plan="${Number(plan.id)}" data-status="going">Ikut (${Number(plan.going || 0)})</button>
-        <button type="button" class="btn sm rsvp no ${mineNo ? 'on' : 'paper'}" data-act="rsvp" data-plan="${Number(plan.id)}" data-status="no">Tidak bisa (${Number(plan.no || 0)})</button>
-        ${goingNames.length ? `<p class="who-go">Ikut: ${esc(goingNames.join(', '))}${Number(plan.going || 0) > goingNames.length ? ' dan lainnya' : ''}</p>` : ''}
-      </footer>
-    </article>
-  </li>`;
+export function planCard(m) {
+  const p = S.plans[m.plan_id];
+  if (!p) return '<li class="sys">Rencana ini sudah tidak ada.</li>';
+  const place = PLACES.find((x) => x.key === p.place_key);
+  const map = place
+    ? PLACES.mapUrl(place)
+    : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.place_name);
+  const names = (p.going_names || []).join(', ');
+  return `<li class="plan-wrap"><article class="plan">
+      <header><span>Rencana ketemu</span><span>${esc(dayLabel(p.starts_at))}</span></header>
+      <div class="pb"><h3>${esc(p.title)}</h3>
+        <p class="pl">${ICON.clock}<time datetime="${iso(p.starts_at)}">${esc(fmt(parseWIB(p.starts_at), { weekday: 'long', day: 'numeric', month: 'long' }))}, ${esc(timeOf(p.starts_at))} WIB</time></p>
+        <p class="pl">${ICON.pin}<span>${esc(p.place_name)} · <a href="${esc(map)}" target="_blank" rel="noopener">peta</a></span></p>
+        ${p.note ? `<p class="muted">${esc(p.note)}</p>` : ''}</div>
+      <footer>
+        <button class="btn sm rsvp ${p.mine === 'going' ? 'on' : 'paper'}" data-act="rsvp" data-plan="${p.id}" data-status="going">Ikut (${p.going})</button>
+        <button class="btn sm rsvp no ${p.mine === 'no' ? 'on' : 'paper'}" data-act="rsvp" data-plan="${p.id}" data-status="no">Ga bisa (${p.no})</button>
+        ${names ? `<p class="who-go">Ikut: ${esc(names)}${p.going > (p.going_names || []).length ? ' dan lainnya' : ''}</p>` : ''}</footer></article></li>`;
 }
 
-function openersFor(other) {
-  const mine =
-    S.me && Array.isArray(S.me.interests)
-      ? S.me.interests
-      : [];
-
-  const common = (
-    other && Array.isArray(other.interests)
-      ? other.interests
-      : []
-  ).filter((item) => mine.includes(item));
-
-  const suggestions = [];
-
+// Tiga kalimat pembuka untuk obrolan kosong. Isinya ikut minat dan fakultas lawan bicara.
+export function openersFor(other) {
+  const mine = S.me.interests || [];
+  const common = (other.interests || []).filter((i) => mine.includes(i));
+  const list = [];
   if (common.length) {
-    suggestions.push(
+    list.push(
       `Eh, kamu suka ${interestLabel(common[0]).toLowerCase()} juga ya? Biasanya di mana?`,
     );
   }
-
-  if (
-    other &&
-    other.faculty &&
-    S.me &&
-    other.faculty !== S.me.faculty
-  ) {
-    suggestions.push(
-      `Anak ${other.faculty} ya? Lagi sibuk apa semester ini?`,
-    );
+  if (other.faculty !== S.me.faculty) {
+    list.push(`Anak ${other.faculty} ya? Lagi sibuk apa semester ini?`);
   }
-
-  suggestions.push(
-    `Halo, aku ${nick(S.me)} dari ${(S.me && S.me.faculty) || 'UPNVJ'}. Boleh kenalan?`,
-  );
-
-  suggestions.push(
-    'Besok ada kelas apa aja? Siapa tahu bisa ngopi bareng.',
-  );
-
-  return suggestions.slice(0, 3);
+  list.push(`Halo, aku ${nick(S.me)} dari ${S.me.faculty}. Boleh kenalan?`);
+  list.push('Besok ada kelas apa aja? Siapa tahu bisa ngopi bareng.');
+  return list.slice(0, 3);
 }
 
-function openersHtml(other) {
+export function openersHtml(other) {
   const buttons = openersFor(other)
-    .map(
-      (text) => `<button type="button" class="opt" data-opener="${esc(text)}">${esc(text)}</button>`,
-    )
+    .map((t) => `<button type="button" class="opt" data-opener="${esc(t)}">${esc(t)}</button>`)
     .join('');
-
-  return `<li class="openers">
-    <p class="muted">Belum ada pesan. Pilih pembuka atau tulis pesan sendiri.</p>
-    <div class="opt-row">${buttons}</div>
-  </li>`;
+  return `<li class="openers"><p class="muted">Belum ada pesan. Pilih pembuka atau tulis sendiri.</p>
+      <div class="opt-row">${buttons}</div></li>`;
 }
 
-export function paintMsgs(stick = false) {
+export function paintMsgs(stick) {
   const box = $('#msgs');
-
-  const conversation = (Array.isArray(S.convs) ? S.convs : []).find(
-    (item) => Number(item.id) === Number(S.active),
-  );
-
-  if (!box || !conversation) return;
-
-  const state = msgState(conversation.id);
-
-  const nearBottom =
-    box.scrollHeight - box.scrollTop - box.clientHeight < 90;
-
-  let html = state.hasMore
-    ? '<li class="more-btn"><button type="button" class="btn sm paper flat" data-act="older">Muat pesan lama</button></li>'
+  const c = S.convs.find((x) => x.id === S.active);
+  if (!box || !c) return;
+  const ms = msgState(c.id);
+  const near = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
+  let html = ms.hasMore
+    ? '<li class="more-btn"><button class="btn sm paper flat" data-act="older">Muat pesan lama</button></li>'
     : '';
-
-  if (!state.loaded && !state.list.length) {
-    html += '<li class="sys">Memuat pesan...</li>';
-  } else if (state.loaded && !state.list.length) {
+  let day = '',
+    prev = null;
+  if (ms.loaded && !ms.list.length) {
     html +=
-      conversation.type === 'dm' && conversation.other
-        ? openersHtml(conversation.other)
+      c.type !== 'group' && c.other
+        ? openersHtml(c.other)
         : '<li class="sys">Belum ada pesan. Sapa duluan.</li>';
   }
-
-  let currentDay = '';
-  let previousMessage = null;
-
-  state.list.forEach((message) => {
-    const key = dayKey(message.created_at);
-
-    if (key !== currentDay) {
-      html += `<li class="day-sep"><time datetime="${esc(key)}">${esc(dayLabel(message.created_at))}</time></li>`;
-      currentDay = key;
-      previousMessage = null;
+  ms.list.forEach((m) => {
+    const k = dayKey(m.created_at);
+    if (k !== day) {
+      html += `<li class="day-sep"><time datetime="${k}">${esc(dayLabel(m.created_at))}</time></li>`;
+      day = k;
+      prev = null;
     }
-
-    if (message.kind === 'plan') {
-      html += planCard(message);
-      previousMessage = null;
+    if (m.kind === 'plan') {
+      html += planCard(m);
+      prev = null;
       return;
     }
-
-    if (message.kind === 'system') {
-      html += `<li class="sys">${esc(message.body)}</li>`;
-      previousMessage = null;
+    if (m.kind === 'system') {
+      html += `<li class="sys">${esc(m.body)}</li>`;
+      prev = null;
       return;
     }
-
-    const mine =
-      Number(message.user_id) === Number(S.me && S.me.id);
-
-    const firstInRun =
-      !previousMessage ||
-      Number(previousMessage.user_id) !== Number(message.user_id);
-
-    const sender = S.users[message.user_id] || {};
-
-    const senderName =
-      !mine && firstInRun && conversation.type === 'group'
-        ? `<span class="who">${esc(nick(sender))}</span>`
-        : '';
-
-    const avatar = mine ? '' : avHtml(sender.avatar, 'sm');
-
-    html += `<li class="m ${mine ? 'me' : ''} ${firstInRun ? 'first' : 'cont'}">
-      ${avatar}
-      <p class="bub">${senderName}${esc(message.body)}
-        <time class="ts" datetime="${esc(iso(message.created_at))}">${esc(timeOf(message.created_at))}</time>
-      </p>
-    </li>`;
-
-    previousMessage = message;
+    const mine = m.user_id === S.me.id;
+    const first = !prev || prev.user_id !== m.user_id;
+    const u = S.users[m.user_id] || {};
+    const who =
+      !mine && first && c.type === 'group' ? `<span class="who">${esc(nick(u))}</span>` : '';
+    html += `<li class="m ${mine ? 'me' : ''} ${first ? 'first' : 'cont'}">${mine ? '' : avHtml(u.avatar, 'sm')}<p class="bub">${who}${esc(m.body)}<time class="ts" datetime="${iso(m.created_at)}">${esc(timeOf(m.created_at))}</time></p></li>`;
+    prev = m;
   });
-
   box.innerHTML = html;
-
-  if (stick || nearBottom) {
-    box.scrollTop = box.scrollHeight;
-  }
+  if (stick || near) box.scrollTop = box.scrollHeight;
 }
 
-async function updateRsvp(planId, status) {
-  try {
-    const plan = S.plans[planId];
-
-    const nextStatus =
-      plan && plan.mine === status
-        ? 'none'
-        : status;
-
-    const updated = await call('plan_rsvp', {
-      plan_id: planId,
-      status: nextStatus,
-    });
-
-    S.plans[planId] = Object.assign(
-      S.plans[planId] || {},
-      updated,
-    );
-
-    if (S.tab === 'chat') {
-      paintMsgs(false);
-    }
-
-    if (S.sched && typeof S.sched.repaint === 'function') {
-      S.sched.repaint();
-    }
-  } catch (error) {
-    toast(error.message, true);
-  }
-}
-
-export async function onMsgClick(event) {
-  const target = event.target instanceof Element
-    ? event.target
-    : null;
-
-  if (!target) return;
-
-  const opener = target.closest('[data-opener]');
-
+export async function onMsgClick(e) {
+  const opener = e.target.closest('[data-opener]');
   if (opener) {
-    const textarea = $('#msgIn');
-
-    if (textarea) {
-      textarea.value = opener.dataset.opener || '';
-      textarea.focus();
-      textarea.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-
+    const ta = $('#msgIn');
+    ta.value = opener.dataset.opener;
+    ta.focus();
     return;
   }
-
-  const button = target.closest('[data-act]');
-
-  if (!button) return;
-
-  if (button.dataset.act === 'older') {
-    const id = Number(S.active);
-    const messagesBox = $('#msgs');
-
-    if (!id || !messagesBox) return;
-
-    const previousHeight = messagesBox.scrollHeight;
-
-    button.disabled = true;
-
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  if (b.dataset.act === 'older') {
+    const box = $('#msgs');
+    const h0 = box.scrollHeight;
     try {
-      await loadMsgs(id, true);
+      await loadMsgs(S.active, true);
       paintMsgs(false);
-
-      const updatedBox = $('#msgs');
-
-      if (updatedBox) {
-        updatedBox.scrollTop = updatedBox.scrollHeight - previousHeight;
-      }
-    } catch (error) {
-      toast(error.message, true);
-    } finally {
-      if (button.isConnected) {
-        button.disabled = false;
-      }
+      box.scrollTop = box.scrollHeight - h0;
+    } catch (er) {
+      toast(er.message, true);
     }
-
-    return;
-  }
-
-  if (button.dataset.act === 'rsvp') {
-    const planId = Number(button.dataset.plan);
-    const status = button.dataset.status;
-
-    if (
-      Number.isSafeInteger(planId) &&
-      planId > 0 &&
-      ['going', 'no'].includes(status)
-    ) {
-      await updateRsvp(planId, status);
-    }
+  } else if (b.dataset.act === 'rsvp') {
+    await rsvp(Number(b.dataset.plan), b.dataset.status);
   }
 }
 
-export async function sendMsg(event, afterSend) {
-  event.preventDefault();
-
-  const form = event.currentTarget;
-
-  const textarea = $('#msgIn', form);
-  const submitButton = $('button[type="submit"]', form);
-
-  const id = Number(S.active);
-  const body = textarea ? textarea.value.trim() : '';
-
-  if (!body || !Number.isSafeInteger(id) || id <= 0) {
-    return;
-  }
-
-  if (submitButton) {
-    submitButton.disabled = true;
-  }
-
+export async function rsvp(planId, status) {
   try {
-    await call('msg_send', {
-      conv_id: id,
-      body,
-    });
-
-    if (textarea) {
-      textarea.value = '';
-      textarea.style.height = 'auto';
-    }
-
-    try {
-      await loadMsgs(id);
-
-      if (Number(S.active) === id) {
-        paintMsgs(true);
-      }
-    } catch (refreshError) {
-      toast(
-        'Pesan terkirim, tetapi daftar pesan belum berhasil diperbarui.',
-        true,
-      );
-    }
-
-    if (typeof afterSend === 'function') {
-      Promise.resolve(afterSend()).catch(() => {});
-    }
-  } catch (error) {
-    if (textarea) {
-      textarea.value = body;
-      textarea.focus();
-    }
-
-    toast(error.message, true);
-  } finally {
-    if (submitButton) {
-      submitButton.disabled = false;
-    }
+    const p = S.plans[planId];
+    const next = p && p.mine === status ? 'none' : status;
+    const r = await call('plan_rsvp', { plan_id: planId, status: next });
+    S.plans[planId] = Object.assign(S.plans[planId] || {}, r);
+    if (S.tab === 'chat') paintMsgs(false);
+    if (S.sched) S.sched.repaint();
+  } catch (er) {
+    toast(er.message, true);
   }
 }
 
-// Dipanggil oleh pengelola polling aplikasi agar pembaruan Chat tidak membuat timer ganda.
-export async function pollChat(afterChange) {
-  if (
-    document.hidden ||
-    !S.me ||
-    S.tab !== 'chat' ||
-    !S.active ||
-    S.room
-  ) {
-    return false;
-  }
-
-  const id = Number(S.active);
-  const state = msgState(id);
-
-  if (!state.loaded) return false;
-
+export async function sendMsg(e) {
+  e.preventDefault();
+  const ta = $('#msgIn');
+  const body = ta.value.trim();
+  if (!body || !S.active) return;
+  const id = S.active;
+  ta.value = '';
+  ta.style.height = 'auto';
   try {
-    const result = await call('msg_list', {
-      conv_id: id,
-      after_id: state.lastId,
-    });
-
-    const plansChanged = mergeMessageData(result);
-
-    const existing = new Set(
-      state.list.map((message) => Number(message.id)),
-    );
-
-    let messagesChanged = false;
-
-    (Array.isArray(result.messages) ? result.messages : []).forEach(
-      (message) => {
-        if (!existing.has(Number(message.id))) {
-          state.list.push(message);
-          existing.add(Number(message.id));
-          messagesChanged = true;
-        }
-      },
-    );
-
-    state.lastId = state.list.length
-      ? Number(state.list[state.list.length - 1].id)
-      : 0;
-
-    const changed = messagesChanged || plansChanged;
-
-    if (changed && Number(S.active) === id) {
-      paintMsgs(false);
-
-      if (typeof afterChange === 'function') {
-        await afterChange();
-      }
-    }
-
-    return changed;
-  } catch (error) {
-    // Polling berikutnya akan mencoba kembali tanpa mengganggu pengguna.
-    return false;
+    await call('msg_send', { conv_id: id, body });
+    await loadMsgs(id);
+    if (S.active === id) paintMsgs(true);
+    loadOverview().catch(() => {});
+  } catch (er) {
+    ta.value = body;
+    toast(er.message, true);
   }
 }

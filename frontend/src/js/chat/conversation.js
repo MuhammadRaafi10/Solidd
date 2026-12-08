@@ -1,211 +1,95 @@
-import { call } from '../api/api.js';
-import { $, avHtml, esc, nick } from '../utils/helpers.js';
-import { shortStamp } from '../utils/formatter.js';
+import { setTab, updateBadges } from '../app.js';
+import { paintConvList, paintNoChat } from './chat.js';
+import { openGroupInfo } from './group.js';
+import { loadMsgs, onMsgClick, paintMsgs, sendMsg } from './message.js';
+import { openRoom } from '../meet/meetup.js';
+import { openSchedule } from '../meet/scheduler.js';
+import { viewUser } from '../profile/profile.js';
+import { toast } from '../ui/toast.js';
+import { ICON, fac } from '../utils/constants.js';
+import { $, avHtml, esc } from '../utils/helpers.js';
 import { S } from '../utils/storage.js';
 
-function normalized(value) {
-  return String(value == null ? '' : value).trim().toLocaleLowerCase('id-ID');
+export function convPreview(c) {
+  const l = c.last;
+  if (!l) return 'Belum ada pesan';
+  if (l.kind === 'plan') return 'Rencana: ' + l.body;
+  const mine = l.user_id === S.me.id;
+  const pre = mine ? 'Kamu: ' : c.type === 'group' && l.nick ? l.nick + ': ' : '';
+  return pre + l.body;
 }
 
-function matchesFriend(user, query) {
-  if (!user) return false;
+export async function openConv(id) {
+  S.active = id;
+  const c = S.convs.find((x) => x.id === id);
+  if (c) {
+    c.unread = 0;
+    updateBadges();
+  }
+  if (S.tab !== 'chat') setTab('chat');
+  else {
+    $('#split').classList.add('has-chat');
+    $('#shell').classList.add('in-chat');
+    paintConvList();
+    renderChatPane();
+  }
+  try {
+    await loadMsgs(id);
+    if (S.active === id) paintMsgs(true);
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
 
-  const q = normalized(query);
+export function closeConv() {
+  S.active = null;
+  $('#split').classList.remove('has-chat');
+  $('#shell').classList.remove('in-chat');
+  paintConvList();
+  paintNoChat();
+}
 
-  if (!q) return true;
-
-  return [user.name, user.nickname, user.username].some((value) =>
-    normalized(value).includes(q),
+export function renderChatPane() {
+  const c = S.convs.find((x) => x.id === S.active);
+  const p = $('#chatPane');
+  if (!c || !p) return;
+  const av =
+    c.type === 'group'
+      ? `<div class="av group sm">${esc((c.name || '?').slice(0, 2).toUpperCase())}</div>`
+      : avHtml(c.avatar, 'sm');
+  const sub =
+    c.type === 'group'
+      ? `${c.members_count} anggota`
+      : c.other
+        ? `${fac(c.other.faculty).name} · ${c.other.angkatan}`
+        : '';
+  p.innerHTML = `<header class="chat-head">
+        <button class="icon-btn back-btn" id="chBack" aria-label="Kembali">${ICON.back}</button>${av}
+        <button class="t t-btn" id="chName" title="Lihat info" aria-label="Info ${esc(c.name)}"><h2>${esc(c.name)}</h2><p>${esc(sub)} <span aria-hidden="true">›</span></p></button>
+        <button class="icon-btn" id="chRoom" title="Map ${c.type === 'group' ? 'grup' : 'berdua'}" aria-label="Map">${ICON.map}</button>
+        <button class="icon-btn" id="chPlan" title="Jadwal" aria-label="Jadwal">${ICON.cal}</button>
+      </header>
+      <ol class="msgs" id="msgs" aria-label="Pesan" aria-live="polite"></ol>
+      <form class="composer" id="composer"><textarea id="msgIn" rows="1" maxlength="1000" placeholder="Tulis pesan" aria-label="Tulis pesan"></textarea>
+        <button class="btn coral" type="submit" aria-label="Kirim">${ICON.send}</button></form>`;
+  $('#chBack').addEventListener('click', closeConv);
+  $('#chRoom').addEventListener('click', () => openRoom(c.id));
+  $('#chPlan').addEventListener('click', () => openSchedule(c.id));
+  $('#chName').addEventListener('click', () =>
+    c.type === 'group' ? openGroupInfo(c.id) : c.other && viewUser(c.other.id),
   );
-}
-
-function conversationPreview(conversation) {
-  const last = conversation.last;
-
-  if (!last) return 'Belum ada pesan';
-
-  if (last.kind === 'plan') {
-    return `Rencana: ${last.body || ''}`;
-  }
-
-  const mine = Number(last.user_id) === Number(S.me && S.me.id);
-
-  const prefix = mine
-    ? 'Kamu: '
-    : conversation.type === 'group' && last.nick
-      ? `${last.nick}: `
-      : '';
-
-  return prefix + String(last.body || '');
-}
-
-export function paintConvList(handlers = {}) {
-  const box = $('#convList');
-
-  if (!box) return;
-
-  const conversations = Array.isArray(S.convs) ? S.convs : [];
-
-  const friends =
-    S.friends && Array.isArray(S.friends.friends)
-      ? S.friends.friends
-      : [];
-
-  const query = String(S.convQ || '').trim();
-  const normalizedQuery = normalized(query);
-
-  // Pencarian pada daftar Chat hanya mencari teman/DM, bukan nama grup.
-  const visibleConversations = normalizedQuery
-    ? conversations.filter(
-        (conversation) =>
-          conversation.type === 'dm' &&
-          matchesFriend(conversation.other, normalizedQuery),
-      )
-    : conversations;
-
-  const chattedIds = new Set(
-    conversations
-      .filter(
-        (conversation) => conversation.type === 'dm' && conversation.other,
-      )
-      .map((conversation) => Number(conversation.other.id)),
-  );
-
-  const friendHits = friends.filter(
-    (friend) =>
-      !chattedIds.has(Number(friend.id)) &&
-      (!normalizedQuery || matchesFriend(friend, normalizedQuery)),
-  );
-
-  if (!conversations.length && !friends.length) {
-    box.innerHTML = `<div class="empty">
-      <h2>Belum ada obrolan</h2>
-      <p>Tambah teman dulu, atau buat grup dan ajak temanmu.</p>
-      <button class="btn coral" type="button" data-go-friends> Cari teman </button>
-    </div>`;
-  } else if (!visibleConversations.length && !friendHits.length) {
-    box.innerHTML = `<div class="empty"><p>Tidak ada teman atau chat yang cocok dengan "${esc(query)}".</p></div>`;
-  } else {
-    const conversationRows = visibleConversations
-      .map((conversation) => {
-        const isGroup = conversation.type === 'group';
-
-        const avatar = isGroup
-          ? `<div class="av group">${esc((conversation.name || '?').trim().slice(0, 2).toUpperCase())}</div>`
-          : avHtml(conversation.avatar, '');
-
-        const stamp = shortStamp(
-          conversation.last
-            ? conversation.last.created_at
-            : conversation.created_at,
-        );
-
-        const unread = Number(conversation.unread || 0);
-
-        return `<li>
-          <button type="button" class="conv ${Number(conversation.id) === Number(S.active) ? 'on' : ''}"
-            data-conversation-id="${Number(conversation.id)}">
-            ${avatar}
-            <span class="meta">
-              <span class="top">
-                <span class="nm">${esc(conversation.name || 'Obrolan')}</span>
-                <time class="tm">${esc(stamp)}</time>
-              </span>
-              <span class="pv">
-                <span>${esc(conversationPreview(conversation))}</span>
-                ${unread ? `<span class="badge">${unread > 99 ? '99+' : unread}</span>` : ''}
-              </span>
-            </span>
-          </button>
-        </li>`;
-      })
-      .join('');
-
-    const friendRows = friendHits.length
-      ? `<section class="friend-hits">
-          <h2 class="list-sub">Teman, belum ada chat</h2>
-          <ul>${friendHits
-            .map(
-              (friend) => `<li>
-                <button type="button" class="conv" data-friend-id="${Number(friend.id)}">
-                  ${avHtml(friend.avatar, '')}
-                  <span class="meta">
-                    <span class="top"><span class="nm">${esc(nick(friend))}</span></span>
-                    <span class="pv"><span>${esc(friend.faculty || '')} · @${esc(friend.username || '')}</span></span>
-                  </span>
-                </button>
-              </li>`,
-            )
-            .join('')}</ul>
-        </section>`
-      : '';
-
-    box.innerHTML = `${conversationRows ? `<ul>${conversationRows}</ul>` : ''}${friendRows}`;
-  }
-
-  // Handler didelegasikan pada kontainer agar tidak membuat listener ganda.
-  box.onclick = (event) => {
-    const target = event.target instanceof Element ? event.target : null;
-
-    if (!target) return;
-
-    const conversationButton = target.closest('[data-conversation-id]');
-
-    if (conversationButton && box.contains(conversationButton)) {
-      const id = Number(conversationButton.dataset.conversationId);
-
-      if (
-        Number.isSafeInteger(id) &&
-        id > 0 &&
-        typeof handlers.openConv === 'function'
-      ) {
-        handlers.openConv(id);
-      }
-
-      return;
+  const ta = $('#msgIn');
+  ta.addEventListener('input', () => {
+    ta.style.height = 'auto';
+    ta.style.height = Math.min(ta.scrollHeight, 120) + 'px';
+  });
+  ta.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer:fine)').matches) {
+      e.preventDefault();
+      $('#composer').requestSubmit();
     }
-
-    const friendButton = target.closest('[data-friend-id]');
-
-    if (friendButton && box.contains(friendButton)) {
-      const id = Number(friendButton.dataset.friendId);
-
-      if (
-        Number.isSafeInteger(id) &&
-        id > 0 &&
-        typeof handlers.openDM === 'function'
-      ) {
-        handlers.openDM(id);
-      }
-
-      return;
-    }
-
-    if (
-      target.closest('[data-go-friends]') &&
-      typeof handlers.goFriends === 'function'
-    ) {
-      handlers.goFriends();
-    }
-  };
-}
-
-export async function openDirectMessage(userId, handlers = {}) {
-  const id = Number(userId);
-
-  if (!Number.isSafeInteger(id) || id <= 0) {
-    throw new Error('Teman yang dipilih tidak valid.');
-  }
-
-  const conversation = await call('dm_open', { user_id: id });
-
-  if (typeof handlers.loadOverview === 'function') {
-    await handlers.loadOverview(true);
-  }
-
-  if (typeof handlers.openConv === 'function') {
-    await handlers.openConv(conversation.id);
-  }
-
-  return conversation;
+  });
+  $('#composer').addEventListener('submit', sendMsg);
+  $('#msgs').addEventListener('click', onMsgClick);
+  paintMsgs(true);
 }

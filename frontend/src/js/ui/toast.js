@@ -1,5 +1,6 @@
 import { $, esc, node } from '../utils/helpers.js';
 
+/* feedback */
 export function toast(msg, bad) {
   let box = $('.toast-box');
   if (!box) {

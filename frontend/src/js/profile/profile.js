@@ -1,13 +1,14 @@
 import { API, call } from '../api/api.js';
 import { forceLogin } from '../auth/auth.js';
+import { need } from '../auth/validator.js';
 import { openDM } from '../friends/friends.js';
 import { friendAct } from '../friends/request.js';
-import { Avatar } from './avatar.js';
+import { Avatar as A } from './avatar.js';
 import { badgeHtml } from './badge.js';
 import { modal } from '../ui/modal.js';
 import { toast } from '../ui/toast.js';
 import { FACULTIES, ICON, INTERESTS, INTEREST_MAX } from '../utils/constants.js';
-import { $, $$, esc, facChip, interestChips, need, nick, node } from '../utils/helpers.js';
+import { $, $$, esc, facChip, interestChips, nick, node } from '../utils/helpers.js';
 import { S } from '../utils/storage.js';
 
 export function orgHtml(u) {
@@ -17,15 +18,7 @@ export function orgHtml(u) {
     ['Ormawa', u.ormawa],
   ].filter((r) => r[1]);
   if (!rows.length) return '';
-  return `<dl class="org">${rows
-    .map(
-      (r) =>
-        `<dt>${r[0]}</dt><dd>${r[1]
-          .split(',')
-          .map((x) => `<span class="chip">${esc(x.trim())}</span>`)
-          .join(' ')}</dd>`,
-    )
-    .join('')}</dl>`;
+  return `<dl class="org">${rows.map((r) => `<dt>${r[0]}</dt><dd>${r[1].split(',').map((x) => `<span class="chip">${esc(x.trim())}</span>`).join(' ')}</dd>`).join('')}</dl>`;
 }
 
 export async function viewUser(id) {
@@ -37,16 +30,16 @@ export async function viewUser(id) {
   }
   const vis = u.friend_status === 'friends' || u.friend_status === 'self';
   const b = node(`<article class="vprof">
-    <div class="vp-top"><div class="av lg">${Avatar.svg(u.avatar, { head: true })}</div>
-      <div><h3>${esc(nick(u))}</h3>
-        <p class="muted">${esc(u.name)} · @${esc(u.username)}</p>
-        <p>${facChip(u.faculty)} <span class="chip">Angkatan ${esc(u.angkatan)}</span></p>
-        ${u.bio ? `<p>${esc(u.bio)}</p>` : ''}</div></div>
-    ${badgeHtml(u.badge, u.friend_status === 'self')}
-    <div class="vp-rest">${u.interests && u.interests.length ? `<p class="minat">${interestChips(u.interests)}</p>` : ''}
-      ${orgHtml(u)}
-      ${vis ? `<dl><dt>Roblox</dt><dd>${esc(u.roblox || '-')}</dd><dt>Instagram</dt><dd>${u.instagram ? '@' + esc(u.instagram) : '-'}</dd></dl>` : '<p class="muted">Roblox dan Instagram baru kelihatan setelah berteman.</p>'}
-    </div></article>`);
+      <div class="vp-top"><div class="av lg">${A.svg(u.avatar, { head: true })}</div>
+        <div><h3>${esc(nick(u))}</h3>
+          <p class="muted">${esc(u.name)} · @${esc(u.username)}</p>
+          <p>${facChip(u.faculty)} <span class="chip">Angkatan ${esc(u.angkatan)}</span></p>
+          ${u.bio ? `<p>${esc(u.bio)}</p>` : ''}</div></div>
+      ${badgeHtml(u.badge, u.friend_status === 'self')}
+      <div class="vp-rest">${u.interests && u.interests.length ? `<p class="minat">${interestChips(u.interests)}</p>` : ''}
+        ${orgHtml(u)}
+        ${vis ? `<dl><dt>Roblox</dt><dd>${esc(u.roblox || '-')}</dd><dt>Instagram</dt><dd>${u.instagram ? '@' + esc(u.instagram) : '-'}</dd></dl>` : '<p class="muted">Roblox dan Instagram baru kelihatan setelah berteman.</p>'}
+      </div></article>`);
   const actions = [];
   if (u.friend_status === 'none')
     actions.push({
@@ -103,43 +96,44 @@ export async function viewUser(id) {
   });
 }
 
+/* profile */
 export function renderProfileTab() {
   const u = S.me;
   const val = (k) => esc(u[k] || '');
   $('#content').innerHTML = `<section class="page"><div class="page-in">
-    <header class="page-head"><div><h1>Profil</h1>
-      <p>Begini kamu kelihatan di mata temen-temenmu.</p></div></header>
-    <div class="prof">
-      <div class="prof-side"><div class="av xl">${Avatar.svg(u.avatar, { head: true })}</div>
-        <div><h2 id="profNick">${esc(nick(u))}</h2><p class="muted">@${esc(u.username)}</p></div>
-        ${badgeHtml(u.badge)}
-        <button class="btn coral" id="editAv">Ubah avatar</button></div>
-      <form class="card" id="profForm" novalidate>
-        <div class="card-head"><h2>Data diri</h2>
-          <button class="icon-btn" type="button" id="editBtn" title="Edit profil" aria-label="Edit profil">${ICON.edit}</button></div>
-        <fieldset id="profFields" disabled>
-        <div class="row"><label class="field"><span>Nama panggilan</span><input class="in" name="nickname" maxlength="20" value="${val('nickname')}"></label>
-          <label class="field"><span>Nama lengkap</span><input class="in" name="name" maxlength="60" value="${val('name')}"></label></div>
-        <div class="row"><label class="field"><span>Nickname Roblox</span><input class="in" name="roblox" maxlength="40" value="${val('roblox')}"></label>
-          <label class="field"><span>Instagram</span><input class="in" name="instagram" maxlength="30" placeholder="tanpa @" value="${val('instagram')}"></label></div>
-        <p class="hint">Roblox dan Instagram cuma kelihatan oleh teman yang sudah kamu terima.</p>
-        <div class="row"><label class="field"><span>Fakultas</span><select class="in" name="faculty">${FACULTIES.map((f) => `<option value="${f.code}" ${f.code === u.faculty ? 'selected' : ''}>${esc(f.code)} · ${esc(f.name)}</option>`).join('')}</select></label>
-          <label class="field"><span>Angkatan</span><input class="in" name="angkatan" type="number" min="2000" max="2100" value="${val('angkatan')}"></label></div>
-        <div class="row three"><label class="field"><span>UKM</span><input class="in" name="ukm" maxlength="300" placeholder="pisahkan dengan koma" value="${val('ukm')}"></label>
-          <label class="field"><span>KSM</span><input class="in" name="ksm" maxlength="300" placeholder="pisahkan dengan koma" value="${val('ksm')}"></label>
-          <label class="field"><span>Ormawa</span><input class="in" name="ormawa" maxlength="300" placeholder="pisahkan dengan koma" value="${val('ormawa')}"></label></div>
-        <label class="field"><span>Bio singkat</span><textarea class="in" name="bio" maxlength="160" rows="2" placeholder="mis. suka futsal, lagi cari temen belajar statistik">${val('bio')}</textarea></label>
-        <fieldset class="minat-set" id="minatSet"><legend>Minat (maksimal ${INTEREST_MAX})</legend>
-          <div class="opt-row">${INTERESTS.map((i) => `<label class="opt-check"><input type="checkbox" name="interests" value="${i.code}" ${(u.interests || []).includes(i.code) ? 'checked' : ''}><span>${esc(i.label)}</span></label>`).join('')}</div>
-        </fieldset></fieldset>
-        <p class="err" id="profErr" role="alert"></p>
-        <div class="btn-row"><button class="btn coral" type="submit" id="saveBtn" hidden>Simpan</button>
-          <button class="btn paper" type="button" id="cancelBtn" hidden>Batal</button>
-          <button class="btn paper" type="button" id="logout">Keluar</button></div>
-      </form></div>
-    <aside class="teaser">${ICON.cube}<div><h2>Map kampus</h2>
-      <p>Ketemu pakai avatarmu di Map kampus, atau buka Map khusus grup lewat ikon peta di dalam chat.</p></div></aside>
-  </div></section>`;
+      <header class="page-head"><div><h1>Profil</h1>
+        <p>Begini kamu kelihatan di mata temen-temenmu.</p></div></header>
+      <div class="prof">
+        <div class="prof-side"><div class="av xl">${A.svg(u.avatar, { head: true })}</div>
+          <div><h2 id="profNick">${esc(nick(u))}</h2><p class="muted">@${esc(u.username)}</p></div>
+          ${badgeHtml(u.badge)}
+          <button class="btn coral" id="editAv">Ubah avatar</button></div>
+        <form class="card" id="profForm" novalidate>
+          <div class="card-head"><h2>Data diri</h2>
+            <button class="icon-btn" type="button" id="editBtn" title="Edit profil" aria-label="Edit profil">${ICON.edit}</button></div>
+          <fieldset id="profFields" disabled>
+          <div class="row"><label class="field"><span>Nama panggilan</span><input class="in" name="nickname" maxlength="20" value="${val('nickname')}"></label>
+            <label class="field"><span>Nama lengkap</span><input class="in" name="name" maxlength="60" value="${val('name')}"></label></div>
+          <div class="row"><label class="field"><span>Nickname Roblox</span><input class="in" name="roblox" maxlength="40" value="${val('roblox')}"></label>
+            <label class="field"><span>Instagram</span><input class="in" name="instagram" maxlength="30" placeholder="tanpa @" value="${val('instagram')}"></label></div>
+          <p class="hint">Roblox dan Instagram cuma kelihatan oleh teman yang sudah kamu terima.</p>
+          <div class="row"><label class="field"><span>Fakultas</span><select class="in" name="faculty">${FACULTIES.map((f) => `<option value="${f.code}" ${f.code === u.faculty ? 'selected' : ''}>${esc(f.code)} · ${esc(f.name)}</option>`).join('')}</select></label>
+            <label class="field"><span>Angkatan</span><input class="in" name="angkatan" type="number" min="2000" max="2100" value="${val('angkatan')}"></label></div>
+          <div class="row three"><label class="field"><span>UKM</span><input class="in" name="ukm" maxlength="300" placeholder="pisahkan dengan koma" value="${val('ukm')}"></label>
+            <label class="field"><span>KSM</span><input class="in" name="ksm" maxlength="300" placeholder="pisahkan dengan koma" value="${val('ksm')}"></label>
+            <label class="field"><span>Ormawa</span><input class="in" name="ormawa" maxlength="300" placeholder="pisahkan dengan koma" value="${val('ormawa')}"></label></div>
+          <label class="field"><span>Bio singkat</span><textarea class="in" name="bio" maxlength="160" rows="2" placeholder="mis. suka futsal, lagi cari temen belajar statistik">${val('bio')}</textarea></label>
+          <fieldset class="minat-set" id="minatSet"><legend>Minat (maksimal ${INTEREST_MAX})</legend>
+            <div class="opt-row">${INTERESTS.map((i) => `<label class="opt-check"><input type="checkbox" name="interests" value="${i.code}" ${(u.interests || []).includes(i.code) ? 'checked' : ''}><span>${esc(i.label)}</span></label>`).join('')}</div>
+          </fieldset></fieldset>
+          <p class="err" id="profErr" role="alert"></p>
+          <div class="btn-row"><button class="btn coral" type="submit" id="saveBtn" hidden>Simpan</button>
+            <button class="btn paper" type="button" id="cancelBtn" hidden>Batal</button>
+            <button class="btn paper" type="button" id="logout">Keluar</button></div>
+        </form></div>
+      <aside class="teaser">${ICON.cube}<div><h2>Map kampus</h2>
+        <p>Ketemu pakai avatarmu di Map kampus, atau buka Map khusus grup lewat ikon peta di dalam chat.</p></div></aside>
+    </div></section>`;
   $('#editAv').addEventListener('click', openAvatarEditor);
   // Isian terkunci sampai ikon edit ditekan, jadi tidak ada yang berubah karena salah pencet.
   const setEdit = (on) => {
@@ -199,27 +193,27 @@ export function renderProfileTab() {
 }
 
 export function openAvatarEditor() {
-  const cfg = Avatar.clampCfg(S.me.avatar);
+  const cfg = A.clampCfg(S.me.avatar);
   const b = node(
     '<div class="ed"><div class="ed-prev"><div class="av" id="edPrev"></div><button class="btn sm paper" id="edRand">Acak</button></div><div class="ed-opts" id="edOpts"></div></div>',
   );
   const swatchRow = (key, title, colors) =>
     `<div><h3>${title}</h3>
-      <div class="opt-row">${colors.map((c, i) => `<button type="button" class="sw ${cfg[key] === i ? 'on' : ''}" aria-pressed="${cfg[key] === i}" style="background:${c}" data-k="${key}" data-v="${i}" aria-label="${title} ${i + 1}"></button>`).join('')}</div></div>`;
+        <div class="opt-row">${colors.map((c, i) => `<button type="button" class="sw ${cfg[key] === i ? 'on' : ''}" aria-pressed="${cfg[key] === i}" style="background:${c}" data-k="${key}" data-v="${i}" aria-label="${title} ${i + 1}"></button>`).join('')}</div></div>`;
   const optRow = (key, title, names) =>
     `<div><h3>${title}</h3>
-      <div class="opt-row">${names.map((n, i) => `<button type="button" class="opt ${cfg[key] === i ? 'on' : ''}" aria-pressed="${cfg[key] === i}" data-k="${key}" data-v="${i}">${n}</button>`).join('')}</div></div>`;
+        <div class="opt-row">${names.map((n, i) => `<button type="button" class="opt ${cfg[key] === i ? 'on' : ''}" aria-pressed="${cfg[key] === i}" data-k="${key}" data-v="${i}">${n}</button>`).join('')}</div></div>`;
   const paint = () => {
-    $('#edPrev', b).innerHTML = Avatar.svg(cfg);
+    $('#edPrev', b).innerHTML = A.svg(cfg);
     $('#edOpts', b).innerHTML =
-      swatchRow('skin', 'Warna kulit', Avatar.SKINS) +
-      optRow('hairStyle', 'Rambut', Avatar.OPTIONS.hairStyle) +
-      swatchRow('hairColor', 'Warna rambut', Avatar.HAIR_COLORS) +
-      optRow('face', 'Ekspresi', Avatar.OPTIONS.face) +
-      optRow('outfit', 'Baju', Avatar.OPTIONS.outfit) +
-      swatchRow('outfitColor', 'Warna baju', Avatar.CLOTH_COLORS) +
-      swatchRow('pants', 'Celana', Avatar.PANTS) +
-      optRow('acc', 'Aksesori', Avatar.OPTIONS.acc);
+      swatchRow('skin', 'Warna kulit', A.SKINS) +
+      optRow('hairStyle', 'Rambut', A.OPTIONS.hairStyle) +
+      swatchRow('hairColor', 'Warna rambut', A.HAIR_COLORS) +
+      optRow('face', 'Ekspresi', A.OPTIONS.face) +
+      optRow('outfit', 'Baju', A.OPTIONS.outfit) +
+      swatchRow('outfitColor', 'Warna baju', A.CLOTH_COLORS) +
+      swatchRow('pants', 'Celana', A.PANTS) +
+      optRow('acc', 'Aksesori', A.OPTIONS.acc);
   };
   paint();
   b.addEventListener('click', (e) => {
@@ -230,7 +224,7 @@ export function openAvatarEditor() {
     }
   });
   $('#edRand', b).addEventListener('click', () => {
-    Object.assign(cfg, Avatar.random());
+    Object.assign(cfg, A.random());
     paint();
   });
   modal({

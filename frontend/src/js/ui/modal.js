@@ -5,9 +5,9 @@ import { $, esc, node } from '../utils/helpers.js';
 
 export function modal(opts) {
   const dlg = node(`<dialog class="modal ${opts.wide ? 'wide' : ''}" aria-labelledby="modalTitle">
-    <header><h2 id="modalTitle">${esc(opts.title)}</h2>
-      <button class="icon-btn" data-x aria-label="Tutup">${ICON.x}</button></header>
-    <div class="modal-b"></div>${opts.actions ? '<footer></footer>' : ''}</dialog>`);
+      <header><h2 id="modalTitle">${esc(opts.title)}</h2>
+        <button class="icon-btn" data-x aria-label="Tutup">${ICON.x}</button></header>
+      <div class="modal-b"></div>${opts.actions ? '<footer></footer>' : ''}</dialog>`);
   const body = $('.modal-b', dlg);
   if (typeof opts.body === 'string') body.innerHTML = opts.body;
   else if (opts.body) body.appendChild(opts.body);
