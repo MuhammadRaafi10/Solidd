@@ -2,6 +2,7 @@ import { Avatar } from '../profile/avatar.js';
 
 // Renderer 3D tanpa library: kotak-kotak diproyeksikan ke canvas 2D dan diurutkan dari yang terjauh.
 export const Room3D = (function () {
+  const A = Avatar;
   const HALF = 7.5; // setengah lebar lantai, tema bisa menimpanya lewat `half`
   const EMOTE_DUR = { wave: 2.6, dance: 3.2, jump: 0.8, eat: 4, read: 5, play: 3.5 };
   const LIGHT = norm([0.35, 0.85, 0.4]);
@@ -162,14 +163,7 @@ export const Room3D = (function () {
         const q = f[0].map((i) => world[i]);
         // Alas tipis (jalan, lapangan, penanda) digambar lebih dulu dari semua benda, jadi avatar tidak tertutup.
         const ground = h <= 0.07 && !swing;
-        list.push({
-          q: q,
-          color: color,
-          kind: 'box',
-          ground: ground,
-          level: cy + h / 2,
-          thin: d <= 0.12 && w > 0.1,
-        });
+        list.push({ q: q, color: color, kind: 'box', ground: ground, level: cy + h / 2, thin: d <= 0.12 && w > 0.1 });
       });
     }
 
@@ -187,11 +181,11 @@ export const Room3D = (function () {
     }
 
     function buildActor(a, list) {
-      const cfg = Avatar.clampCfg(a.cfg);
-      const skin = Avatar.SKINS[cfg.skin],
-        hair = Avatar.HAIR_COLORS[cfg.hairColor],
-        cloth = Avatar.CLOTH_COLORS[cfg.outfitColor],
-        pants = Avatar.PANTS[cfg.pants];
+      const cfg = A.clampCfg(a.cfg);
+      const skin = A.SKINS[cfg.skin],
+        hair = A.HAIR_COLORS[cfg.hairColor],
+        cloth = A.CLOTH_COLORS[cfg.outfitColor],
+        pants = A.PANTS[cfg.pants];
       const em = a.emote && S.time - a.emote.start < a.emote.dur ? a.emote : null;
       const et = em ? S.time - em.start : 0;
       let lift = 0,
@@ -336,48 +330,48 @@ export const Room3D = (function () {
 
     // gedung kampus: dinding, jendela, pintu, tangga, dan papan nama
     function gedung(L, O) {
-      const first = L.length;
-      // gedung: dinding, jendela, pintu, tangga
-      pushBox(L, O, '#EFE6D2', 0, 1.5, 0, 14, 3, 1.2);
-      pushBox(L, O, '#2F4A7D', 0, 3.1, 0, 14.4, 0.25, 1.5);
-      [-5.8, -3.6, -1.4, 1.4, 3.6, 5.8].forEach((x) =>
-        pushBox(L, O, '#9CC7DD', x, 1.9, 0.62, 1.1, 0.9, 0.06),
+    const first = L.length;
+    // gedung: dinding, jendela, pintu, tangga
+    pushBox(L, O, '#EFE6D2', 0, 1.5, 0, 14, 3, 1.2);
+    pushBox(L, O, '#2F4A7D', 0, 3.1, 0, 14.4, 0.25, 1.5);
+    [-5.8, -3.6, -1.4, 1.4, 3.6, 5.8].forEach((x) =>
+      pushBox(L, O, '#9CC7DD', x, 1.9, 0.62, 1.1, 0.9, 0.06),
+    );
+    pushBox(L, O, '#7A5B3C', 0, 0.9, 0.62, 1.6, 1.8, 0.08);
+    pushBox(L, O, '#D8D2C4', 0, 0.08, 1.15, 3.2, 0.16, 0.7);
+    // papan nama UPNVJ dari kotak kecil
+    const FONT = {
+      U: ['10001', '10001', '10001', '10001', '01110'],
+      P: ['11110', '10001', '11110', '10000', '10000'],
+      N: ['10001', '11001', '10101', '10011', '10001'],
+      V: ['10001', '10001', '10001', '01010', '00100'],
+      J: ['00111', '00010', '00010', '10010', '01100'],
+    };
+    const cell = 0.15;
+    'UPNVJ'.split('').forEach((ch, k) => {
+      const mid = -2.24 + k * 1.12;
+      const left = mid - 2.5 * cell;
+      pushBox(L, O, '#2F4A7D', mid, 4.2, 0.55, 1.12, 1.2, 0.1);
+      FONT[ch].forEach((row, j) =>
+        row.split('').forEach((on, i) => {
+          if (on === '1')
+            pushBox(
+              L,
+              O,
+              '#F2C94C',
+              left + i * cell + cell / 2,
+              4.5 - j * cell,
+              0.68,
+              cell * 0.92,
+              cell * 0.92,
+              0.1,
+            );
+        }),
       );
-      pushBox(L, O, '#7A5B3C', 0, 0.9, 0.62, 1.6, 1.8, 0.08);
-      pushBox(L, O, '#D8D2C4', 0, 0.08, 1.15, 3.2, 0.16, 0.7);
-      // papan nama UPNVJ dari kotak kecil
-      const FONT = {
-        U: ['10001', '10001', '10001', '10001', '01110'],
-        P: ['11110', '10001', '11110', '10000', '10000'],
-        N: ['10001', '11001', '10101', '10011', '10001'],
-        V: ['10001', '10001', '10001', '01010', '00100'],
-        J: ['00111', '00010', '00010', '10010', '01100'],
-      };
-      const cell = 0.15;
-      'UPNVJ'.split('').forEach((ch, k) => {
-        const mid = -2.24 + k * 1.12;
-        const left = mid - 2.5 * cell;
-        pushBox(L, O, '#2F4A7D', mid, 4.2, 0.55, 1.12, 1.2, 0.1);
-        FONT[ch].forEach((row, j) =>
-          row.split('').forEach((on, i) => {
-            if (on === '1')
-              pushBox(
-                L,
-                O,
-                '#F2C94C',
-                left + i * cell + cell / 2,
-                4.5 - j * cell,
-                0.68,
-                cell * 0.92,
-                cell * 0.92,
-                0.1,
-              );
-          }),
-        );
-      });
-      // Pintu, jendela, dan papan nama menempel di dinding. Tanpa dorongan ini, dinding yang pusatnya lebih dekat
-      // ke kamera digambar belakangan dan menutupinya, jadi pintu tidak kelihatan.
-      for (let i = first; i < L.length; i++) if (L[i].thin) L[i].decal = 2;
+    });
+    // Pintu, jendela, dan papan nama menempel di dinding. Tanpa dorongan ini, dinding yang pusatnya lebih dekat
+    // ke kamera digambar belakangan dan menutupinya, jadi pintu tidak kelihatan.
+    for (let i = first; i < L.length; i++) if (L[i].thin) L[i].decal = 2;
     }
 
     const THEMES = {
@@ -623,6 +617,26 @@ export const Room3D = (function () {
       );
     }
 
+    // Tempat kosong untuk orang yang tidak online: spiral dari tengah lantai, tidak menabrak
+    // benda (collider) dan tidak menumpuk dengan avatar lain.
+    function freeSpot() {
+      const lim = half() - 0.8;
+      const gap = half() > 10 ? 2.2 : 1.1; // Map kampus lebih luas, jadi jarak antar avatar dibuat lebih lega
+      for (let k = 0; k < 2000; k++) {
+        const r = gap + 0.9 * gap * Math.sqrt(k);
+        const t = k * 2.39996;
+        const x = Math.round(r * Math.cos(t) * 10) / 10;
+        const z = Math.round(r * Math.sin(t) * 10) / 10;
+        if (Math.abs(x) > lim || Math.abs(z) > lim || blocked(x, z)) continue;
+        let near = false;
+        S.actors.forEach((a) => {
+          if (Math.hypot(a.x - x, a.z - z) < gap || Math.hypot(a.tx - x, a.tz - z) < gap) near = true;
+        });
+        if (!near) return [x, z];
+      }
+      return [0, 0];
+    }
+
     function buildProps(list) {
       THEMES[S.theme].build(list, (x, z) => makeXform({ ry: 0 }, x, 0, z));
     }
@@ -675,10 +689,7 @@ export const Room3D = (function () {
         f.n = n;
         const toCam = sub(cam.pos, c);
         f.visible = dot(n, toCam) > 0;
-        f.depth =
-          Math.hypot(toCam[0], toCam[1], toCam[2]) -
-          (f.kind === 'flat' ? f.bias * 10 : 0) -
-          (f.decal || 0);
+        f.depth = Math.hypot(toCam[0], toCam[1], toCam[2]) - (f.kind === 'flat' ? f.bias * 10 : 0) - (f.decal || 0);
       });
       faces
         .filter((f) => f.visible)
@@ -743,9 +754,11 @@ export const Room3D = (function () {
         const w = ctx.measureText(a.name).width + 14,
           h = fs + 8;
         rrect(p[0] - w / 2, p[1] - h, w, h, 8);
-        ctx.fillStyle = a.self ? '#D96868' : '#3C3D37';
+        // label: diri sendiri koral, online gelap, tidak online abu-abu terang
+        const away = !a.self && a.online === false;
+        ctx.fillStyle = a.self ? '#D96868' : away ? '#D8D9D2' : '#3C3D37';
         ctx.fill();
-        ctx.fillStyle = a.self ? '#3C3D37' : '#ECDFCC';
+        ctx.fillStyle = a.self ? '#3C3D37' : away ? '#5F6158' : '#ECDFCC';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(a.name, p[0], p[1] - h / 2 + 1);
@@ -982,11 +995,14 @@ export const Room3D = (function () {
         list.forEach((p) => {
           ids[p.id] = true;
           let a = S.actors.get(p.id);
+          // Orang yang tidak online datang tanpa posisi: pakai tempat diamnya yang lama, atau cari tempat kosong.
+          const parked = p.x == null || p.z == null;
+          const spot = parked ? (a ? [a.tx, a.tz] : freeSpot()) : [p.x, p.z];
           if (!a) {
             a = {
               id: p.id,
-              x: p.x,
-              z: p.z,
+              x: spot[0],
+              z: spot[1],
               ry: p.ry,
               phase: Math.random() * 6,
               moving: false,
@@ -994,10 +1010,11 @@ export const Room3D = (function () {
             };
             S.actors.set(p.id, a);
           }
+          a.online = p.online !== false;
           a.name = p.name;
           a.cfg = p.avatar;
-          a.tx = p.x;
-          a.tz = p.z;
+          a.tx = spot[0];
+          a.tz = spot[1];
           a.fry = p.ry;
           if (p.emote && p.emote_at !== a.emoteId) {
             a.emoteId = p.emote_at;
@@ -1015,7 +1032,12 @@ export const Room3D = (function () {
         }
       },
       setTheme(name) {
-        if (THEMES[name]) S.theme = name;
+        if (!THEMES[name]) return;
+        S.theme = name;
+        // tempat diam orang yang tidak online dihitung ulang di sinkron berikutnya, supaya tidak masuk ke benda tema baru
+        S.actors.forEach((a, id) => {
+          if (!a.self && a.online === false) S.actors.delete(id);
+        });
       },
       spots() {
         return THEMES[S.theme].spots || [];
@@ -1032,6 +1054,14 @@ export const Room3D = (function () {
       },
       count() {
         return S.actors.size;
+      },
+      // jumlah yang sedang membuka Map/ruangan, termasuk diri sendiri
+      onlineCount() {
+        let n = 0;
+        S.actors.forEach((a) => {
+          if (a.self || a.online) n++;
+        });
+        return n;
       },
       destroy() {
         cancelAnimationFrame(S.raf);

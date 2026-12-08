@@ -55,15 +55,6 @@ export const PLACES = [
   },
 ];
 
-export function mapUrl(place) {
-  const query = place && place.q
-    ? place.q
-    : place && place.name
-      ? place.name
-      : '';
-
-  return (
-    'https://www.google.com/maps/search/?api=1&query=' +
-    encodeURIComponent(query)
-  );
-}
+PLACES.mapUrl = function (p) {
+  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.q);
+};

@@ -511,8 +511,16 @@ function h_room_sync(array $in): array
             'ry' => (float) $r['ry'],
             'emote' => $recent ? $r['emote'] : '',
             'emote_at' => (int) $r['emote_at'],
+            'online' => true,
         ];
     }
+    // Anggota grup/DM yang sedang tidak membuka ruangan tetap ditampilkan.
+    $peers = array_merge($peers, offline_peers(
+        'SELECT u.id, u.nickname, u.avatar FROM conversation_members m
+         JOIN users u ON u.id = m.user_id WHERE m.conv_id = ? AND m.user_id <> ?',
+        [$cid, $meId],
+        $peers,
+    ));
     $out = h_msg_list(['conv_id' => $cid, 'after_id' => (int) ($in['after_id'] ?? 0)]);
     $out['peers'] = $peers;
     return $out;

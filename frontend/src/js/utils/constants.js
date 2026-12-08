@@ -9,7 +9,6 @@ export const FACULTIES = [
   { code: 'FK', name: 'Kedokteran', color: '#F0D58C' },
   { code: 'FISIP', name: 'Ilmu Sosial dan Ilmu Politik', color: '#B6CDA8' },
 ];
-
 export const INTERESTS = [
   { code: 'ngoding', label: 'Ngoding' },
   { code: 'desain', label: 'Desain' },
@@ -24,12 +23,8 @@ export const INTERESTS = [
   { code: 'baca', label: 'Baca buku' },
   { code: 'traveling', label: 'Jalan-jalan' },
 ];
-
 export const INTEREST_MAX = 5;
-
-export const interestLabel = (code) =>
-  (INTERESTS.find((i) => i.code === code) || { label: code }).label;
-
+export const interestLabel = (code) => (INTERESTS.find((i) => i.code === code) || { label: code }).label;
 export const fac = (code) =>
   FACULTIES.find((f) => f.code === code) || {
     code,
@@ -69,9 +64,7 @@ export const ICON = {
   key: icon('<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>'),
   cube: '<svg viewBox="0 0 64 64" fill="none" stroke="#66635C" stroke-width="1.75" stroke-linejoin="round"><path d="M32 6 56 19v26L32 58 8 45V19z" fill="#E6E0D4"/><path d="M8 19l24 13 24-13M32 32v26" /><path d="M32 6 56 19 32 32 8 19z" fill="#B6DFCB"/></svg>',
   x: icon('<path d="M6 6l12 12M18 6 6 18"/>'),
-  map: icon(
-    '<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/>',
-  ),
+  map: icon('<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/>'),
   bell: icon('<path d="M6 17v-6a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21a2 2 0 0 0 4 0"/>'),
   edit: icon('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'),
 };

@@ -277,3 +277,28 @@ function are_friends(int $a, int $b): bool
     $rel = relation($a, $b);
     return $rel !== null && $rel['status'] === 'accepted';
 }
+
+// Orang yang tidak sedang online di Map/ruang 3D: tampil diam, x/z null supaya browser
+// memilih tempat kosong untuknya. $online berisi peer yang sudah online, supaya tidak dobel.
+function offline_peers(string $sql, array $params, array $online): array
+{
+    $skip = array_column($online, 'id');
+    $out = [];
+    foreach (rows($sql, $params) as $r) {
+        if (in_array((int) $r['id'], $skip, true)) {
+            continue;
+        }
+        $out[] = [
+            'id' => (int) $r['id'],
+            'name' => $r['nickname'],
+            'avatar' => avatar_clean($r['avatar']),
+            'x' => null,
+            'z' => null,
+            'ry' => 0.0,
+            'emote' => '',
+            'emote_at' => 0,
+            'online' => false,
+        ];
+    }
+    return $out;
+}
