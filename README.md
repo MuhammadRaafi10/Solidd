@@ -7,35 +7,44 @@ Stack: HTML5, CSS, JavaScript biasa (tanpa framework), PHP 8 (PDO), MySQL atau M
 ## Isi folder
 
 ```
-solid/
-├── frontend/              semua yang tampil di browser
-│   ├── index.html         halaman aplikasi (isinya dirender app.js)
-│   ├── landing.html       halaman perkenalan
-│   └── assets/
-│       ├── css/app.css    semua gaya
-│       └── js/
-│           ├── api.js     satu fungsi API.call(action, data) ke backend
-│           ├── app.js     layar: login, chat, teman, jadwal, profil
-│           ├── avatar.js  avatar dari angka konfigurasi (SVG)
-│           ├── places.js  daftar tempat saran
-│           └── room3d.js  ruang 3D (canvas)
-├── backend/               semua yang jalan di server
+├── README.md
+├── router.php                      # router untuk server bawaan PHP
+├── backend/
 │   ├── api/
-│   │   ├── index.php      pintu masuk, tabel rute action ke fungsi
-│   │   ├── config.sample.php
+│   │   ├── index.php               # satu pintu API: cek metode + header, lalu panggil handler
+│   │   ├── config.php              # kredensial DB dan pengaturan (jangan di-commit)
+│   │   ├── .htaccess               # menolak akses langsung ke config*.php
 │   │   └── lib/
-│   │       ├── core.php   koneksi DB, session, validasi, helper
-│   │       ├── users.php  daftar, login, profil, teman, minat
-│   │       ├── chat.php   percakapan, grup, pesan, ruang 3D
-│   │       ├── map.php    badge dan saran teman
-│   │       └── plans.php  rencana ketemu (CRUD lengkap)
+│   │       ├── core.php            # konfigurasi, PDO, helper SQL, sesi, kartu pengguna, avatar, notify
+│   │       ├── users.php           # daftar, masuk, profil, cari, pertemanan, statistik fakultas
+│   │       ├── chat.php            # overview, DM, grup, pesan, sinkron ruang 3D
+│   │       ├── plans.php           # rencana ketemu dan RSVP
+│   │       ├── map.php             # badge dan saran teman
+│   │       └── world.php           # notifikasi, sinkron dan chat Map kampus
 │   └── database/
-│       ├── schema.sql     12 tabel
-│       └── migrasi-desember.sql   untuk database lama
-├── docs/pengujian-manual.md   daftar uji yang dijalankan tangan
-├── router.php             dipakai server bawaan PHP
-├── jalankan.bat / .sh     satu perintah untuk menyalakan
-└── README.md
+│       ├── schema.sql              # skema lengkap (database baru)
+│       ├── seed.sql                # data contoh, MENGOSONGKAN semua tabel dulu
+│       ├── migrasi-desember.sql    # untuk database dari skema lama
+│       └── .htaccess               # menolak akses langsung
+└── frontend/
+    ├── index.html                  # aplikasi (memuat src/js/app.js)
+    ├── landing.html                # halaman promosi
+    └── src/
+        ├── css/
+        │   ├── app.css             # gaya aplikasi
+        │   └── landing.css         # gaya landing, berdiri sendiri
+        └── js/
+            ├── app.js              # shell, tab, polling, boot
+            ├── api/api.js          # pembungkus fetch ke backend
+            ├── auth/               # auth.js (masuk/daftar), validator.js
+            ├── chat/               # chat.js (daftar), conversation.js (panel), message.js, group.js
+            ├── friends/            # friends.js (tab Teman), search.js, request.js
+            ├── notification/       # notification.js (lonceng dan halaman notifikasi)
+            ├── meet/               # meetup.js (Ruang 3D + Map), scheduler.js (jadwal), places.js
+            ├── profile/            # profile.js, avatar.js (SVG avatar), badge.js
+            ├── room/room3D.js      # renderer 3D, tema, tempat aktivitas
+            ├── ui/                 # modal.js, dialog.js, toast.js
+            └── utils/              # constants.js, helpers.js, formatter.js, storage.js (state `S`)
 ```
 
 ## Menjalankan 
