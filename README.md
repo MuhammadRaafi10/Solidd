@@ -38,7 +38,7 @@ solid/
 └── README.md
 ```
 
-## Menjalankan (cara paling simpel)
+## Menjalankan 
 
 1. Install XAMPP (atau Laragon). Buka XAMPP Control Panel, tekan **Start** di baris MySQL.
 2. Buka `http://localhost/phpmyadmin`, tab **Import**, pilih `backend/database/schema.sql`, klik **Import**. Database `solid_upnvj` dibuat otomatis.
@@ -69,18 +69,13 @@ Tampilan memakai desain awal proyek: hijau sage dan krem, border tebal, bayangan
 
 Menu: Chat, Teman, Map, Profil. Rencana ketemu (CRUD lengkap) dibuka dari ikon jadwal di dalam chat. Lonceng di halaman Teman berisi permintaan pertemanan dan log aktivitas. Fitur Find My (pelacakan lokasi teman) sengaja tidak dibuat demi privasi.
 
-## Cara kerja singkat
+## Cara kerja 
 
 Browser membuka file di `frontend/`. Tiap aksi (login, kirim pesan, dll) dikirim `api.js` sebagai POST JSON ke `backend/api/index.php?action=nama_aksi`. `index.php` mencari fungsinya di tabel rute, fungsi itu memeriksa input, bertanya ke MySQL, lalu membalas JSON.
 
-## Catatan teknis
+## Catatan
 
 - Semua query memakai prepared statement. Password disimpan dengan `password_hash`.
 - Validasi dilakukan dua kali: di browser (cepat, ramah) dan di server (yang menentukan).
 - Chat memakai polling (cek tiap beberapa detik), bukan realtime.
 - Login dibatasi 5 kali gagal per 10 menit per akun dan IP.
-
-## Kredit dan alat bantu
-
-- Arah desain (spasi, warna, tipografi, ikon, gerak) mengikuti skill **unslop** oleh Damir Sokolovsky ([@heydamir](https://github.com/heydamir/unslop)), lisensi CC BY 4.0. Gaya penulisan kode mengikuti skill **ponytail**.
-- Font DM Sans dan Press Start 2P dari Google Fonts.
