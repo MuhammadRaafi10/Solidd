@@ -3,7 +3,7 @@ import { forceLogin } from '../auth/auth.js';
 import { loadMsgs, msgState, paintMsgs } from '../chat/message.js';
 import { loadOverview } from '../notification/notification.js';
 import { viewUser } from '../profile/profile.js';
-import { Room3D } from '../room/room3d.js';
+import { Room3D } from '../room/room3D.js';
 import { toast } from '../ui/toast.js';
 import { ICON } from '../utils/constants.js';
 import { $, $$, esc, nick, node } from '../utils/helpers.js';
