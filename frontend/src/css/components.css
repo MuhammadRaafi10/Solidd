@@ -1,0 +1,281 @@
+/* Komponen halaman Teman dan Notifikasi. */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 12px;
+}
+
+.ucard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 11px;
+  border: var(--bd);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: 0 3px 0 var(--ink);
+  cursor: pointer;
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+
+.ucard:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 0 var(--ink);
+}
+
+.ucard:focus-within {
+  outline: 3px solid var(--amber);
+  outline-offset: 3px;
+}
+
+.ucard > .av {
+  width: 58px;
+  height: 58px;
+  flex: none;
+  border-radius: 15px;
+}
+
+.ucard .ub {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ucard .ub strong,
+.ucard .un {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.ucard .un {
+  color: var(--ink-2);
+  font-size: 11px;
+}
+
+.ucard .ua {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+.ucard .minat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.searchbar {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.searchbar .field {
+  margin-bottom: 0;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.filters .field {
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+#qreset {
+  justify-self: start;
+}
+
+.empty {
+  padding: 32px 18px;
+  color: var(--ink-2);
+  text-align: center;
+}
+
+.empty h3 {
+  margin-bottom: 6px;
+  color: var(--ink);
+}
+
+.head-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.head-tools .btn {
+  gap: 8px;
+}
+
+.head-tools .btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.bell-wrap {
+  position: relative;
+}
+
+.bell-wrap > .icon-btn {
+  position: relative;
+}
+
+.bell-wrap .badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+}
+
+.bell-menu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(360px, 88vw);
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+  border: var(--bd);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: 0 5px 0 var(--ink);
+}
+
+.bell-menu[hidden] {
+  display: none;
+}
+
+.menu-h {
+  padding: 10px 14px 4px;
+  color: var(--ink-2);
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.req-item,
+.act-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+}
+
+.req-item .rb {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.req-item .rb span {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.act-item {
+  border-top: 1px solid var(--cream);
+}
+
+.act-item.new {
+  background: #F3EAD9;
+}
+
+.act-item p {
+  font-size: 13px;
+}
+
+.act-item time {
+  color: var(--ink-2);
+  font-size: 11px;
+}
+
+.menu-more {
+  width: 100%;
+  padding: 11px;
+  border: 0;
+  border-top: var(--bd);
+  background: var(--cream);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.menu-empty {
+  padding: 14px;
+  color: var(--ink-2);
+}
+
+.act-list {
+  overflow: hidden;
+  border: var(--bd);
+  border-radius: 16px;
+  background: var(--paper);
+}
+
+.act-list .act-item + .act-item {
+  border-top: 1px solid var(--cream);
+}
+
+.notif-requests {
+  display: grid;
+  gap: 10px;
+}
+
+@media (max-width: 899px) {
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .head-tools {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .head-tools > .btn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .bell-wrap {
+    position: static;
+  }
+
+  .bell-menu {
+    position: fixed;
+    top: 120px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+    max-height: calc(100dvh - 190px);
+  }
+}
+
+@media (max-width: 560px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ucard {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .ucard .ub {
+    min-width: calc(100% - 74px);
+  }
+
+  .ucard .ua {
+    width: 100%;
+    justify-content: flex-start;
+    padding-left: 70px;
+  }
+}
