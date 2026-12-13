@@ -2,9 +2,28 @@ import { API } from '../api/api.js';
 import { startApp, stopPolling } from '../app.js';
 import { need } from './validator.js';
 import { leaveWorld } from '../meet/meetup.js';
-import { FACULTIES } from '../utils/constants.js';
+import { FACULTIES, ICON } from '../utils/constants.js';
 import { $, $$, avHtml, esc, root } from '../utils/helpers.js';
 import { S } from '../utils/storage.js';
+
+/* kolom password + tombol mata untuk lihat/sembunyikan isinya */
+function pwInput(attrs) {
+  return `<div class="pw-wrap"><input class="in" name="password" type="password" ${attrs}>
+    <button type="button" class="pw-eye" aria-label="Tampilkan password" aria-pressed="false">${ICON.eye}</button></div>`;
+}
+function bindPwToggle(form) {
+  $$('.pw-eye', form).forEach((b) => {
+    const inp = b.previousElementSibling;
+    b.addEventListener('click', () => {
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      b.innerHTML = show ? ICON.eyeOff : ICON.eye;
+      b.setAttribute('aria-pressed', show);
+      b.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
+      inp.focus();
+    });
+  });
+}
 
 /* auth */
 export function forceLogin() {
@@ -71,7 +90,7 @@ export function renderAuth(tab) {
     if (t === 'login') {
       form.innerHTML = `
           <label class="field"><span>ID atau email</span><input class="in" name="id" autocomplete="username" autocapitalize="none" required></label>
-          <label class="field"><span>Password</span><input class="in" name="password" type="password" autocomplete="current-password" required></label>
+          <label class="field"><span>Password</span>${pwInput('autocomplete="current-password" required')}</label>
           <p class="err" id="authErr" role="alert"></p>
           <button class="btn block coral" type="submit">Masuk</button>`;
     } else {
@@ -88,11 +107,12 @@ export function renderAuth(tab) {
             <label class="field"><span>KSM</span><input class="in" name="ksm" maxlength="300" placeholder="mis. KSM Programming, KSM Robotik"></label>
             <label class="field"><span>Ormawa</span><input class="in" name="ormawa" maxlength="300" placeholder="mis. BEM FIK, HIMA"></label>
             <small>Bisa diisi atau diubah nanti di profil.</small></fieldset>
-          <label class="field"><span>Password</span><input class="in" name="password" type="password" autocomplete="new-password" minlength="8" required><small>Minimal 8 karakter.</small></label>
+          <label class="field"><span>Password</span>${pwInput('autocomplete="new-password" minlength="8" required')}<small>Minimal 8 karakter.</small></label>
           <p class="err" id="authErr" role="alert"></p>
           <button class="btn block coral" type="submit">Buat akun</button>`;
     }
     form.dataset.mode = t;
+    bindPwToggle(form);
   }
   paint(tab);
   $$('.tabs button').forEach((b) => b.addEventListener('click', () => paint(b.dataset.t)));

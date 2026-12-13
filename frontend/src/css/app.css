@@ -69,6 +69,13 @@ p { margin: 0; }
   outline: none; min-height: 44px;
 }
 .in:focus { box-shadow: 0 0 0 3px var(--cream), 0 0 0 5px var(--forest); }
+/* password + tombol mata */
+.pw-wrap { position: relative; }
+.pw-wrap .in { width: 100%; padding-right: 46px; }
+.pw-eye { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--ink-2); }
+.pw-eye:hover { background: var(--cream); color: var(--ink); }
+.pw-eye svg { width: 20px; height: 20px; }
+.pw-wrap .in::-ms-reveal { display: none; }
 textarea.in { resize: vertical; min-height: 70px; }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .err { color: #A23535; font-weight: 700; font-size: 13px; min-height: 18px; margin: 4px 0 10px; }
