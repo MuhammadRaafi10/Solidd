@@ -21,6 +21,8 @@
 }
 html {
   scroll-behavior: smooth;
+  /* agar section tujuan link #anchor tidak tertutup navbar sticky */
+  scroll-padding-top: 80px;
 }
 body {
   margin: 0;
@@ -83,6 +85,9 @@ a {
 }
 /* atas */
 .top {
+  position: sticky;
+  top: 0;
+  z-index: 100;
   background: var(--forest);
   color: var(--cream);
   border-bottom: var(--bd);
