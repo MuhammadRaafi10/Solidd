@@ -109,12 +109,6 @@ function h_world_sync(array $in): array
             'online' => true,
         ];
     }
-    // Pengguna lain yang sedang tidak membuka Map tetap ditampilkan (posisinya ditentukan browser).
-    $peers = array_merge($peers, offline_peers(
-        'SELECT id, nickname, avatar FROM users WHERE id <> ? ORDER BY last_seen DESC LIMIT 200',
-        [$meId],
-        $peers,
-    ));
 
     // Chat Map: yang baru sejak after_id. Pemanggil pertama hanya dapat 8 pesan dalam semenit terakhir.
     $from = date('Y-m-d H:i:s', time() - 60);
